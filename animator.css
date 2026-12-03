@@ -1,0 +1,666 @@
+/* All styling for the Animator app. Its code only attaches class names. */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+
+/* ── Layout: two columns ─────────────────────────────────────────────────── */
+
+.app {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  background: #1a1a2e;
+  color: #d4c5a0;
+  font-family: system-ui, sans-serif;
+  font-size: 14px;
+}
+
+/* Left column: the code editor. */
+.code-col {
+  width: 42%;
+  min-width: 320px;
+  max-width: 720px;
+  flex-shrink: 0;
+  display: flex;
+  border-right: 1px solid #3a3a5e;
+  background: #0f0f1e;
+}
+
+/* The code column stays in the DOM when collapsed, so CodeMirror keeps its
+   state; hiding it gives the right column the full width. */
+.app.code-hidden .code-col { display: none; }
+
+/* A small emoji button (the code pane's collapse toggle, and the playback
+   controls once they exist). */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #2a2a4a;
+  color: #d4c5a0;
+  border: 1px solid #4a4a8a;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 5px 8px;
+}
+.icon-btn:hover { background: #3a3a5e; }
+
+/* ── Code panel (left column) ───────────────────────────────────────────── */
+
+.code-panel {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #1a1a3e;
+  border-bottom: 1px solid #3a3a5e;
+}
+.code-title {
+  color: #e8d8b0;
+  font-family: 'Georgia', serif;
+  font-size: 16px;
+  letter-spacing: 1px;
+}
+
+/* Wrapper holding the editor. */
+.code-editor-wrap {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+}
+/* CodeMirror mount node: grows to fill the panel. */
+.code-editor {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+  background: #0d0d1a;
+}
+.code-editor .cm-editor { width: 100%; height: 100%; }
+
+/* Collapsible reference of the built-ins available to draw functions. */
+.reference {
+  margin: 8px 14px 0;
+  border: 1px solid #3a3a5e;
+  border-radius: 4px;
+  background: #0d0d1a;
+  overflow: hidden;
+}
+.reference-summary {
+  padding: 6px 12px;
+  cursor: pointer;
+  color: #b8a888;
+  font-family: monospace;
+  font-size: 12px;
+  user-select: none;
+}
+.reference-summary:hover { color: #e8d8b0; }
+.reference-body {
+  padding: 4px 12px 10px;
+  border-top: 1px solid #3a3a5e;
+}
+.reference-group { margin-top: 8px; }
+.reference-group-title {
+  color: #8a8aca;
+  font-family: monospace;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+}
+.reference-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 1px 0;
+}
+.reference-sig {
+  color: #89ddff;
+  font-family: monospace;
+  font-size: 12px;
+  white-space: pre;
+}
+.reference-desc { color: #6a7a8a; font-size: 11px; }
+
+/* ── Animation area (right column) ──────────────────────────────────────── */
+
+.canvas-area {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0a0a14;
+  container-type: size;
+}
+
+/* The interpreter's List(Path) (or its error), shown as text before the
+   animation pane is built. */
+.output {
+  align-self: stretch;
+  margin: 0;
+  padding: 16px;
+  overflow: auto;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #cfe3ff;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+/* Leave room for the reveal button, which only overlays this pane while the
+   code column is hidden. */
+.app.code-hidden .output { padding-top: 48px; }
+
+/* Button that reveals the code column again when it is hidden. */
+.reveal-code {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 10;
+}
+
+/* A centred square that fits the (possibly non-square) animation area. Give your
+   <canvas> this class, so that drawings aren't stretched. */
+.canvas {
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+}
+
+
+/* Buttons at the top-right of the animation pane (Sketch, Reset), with the
+   sketching toolbar beneath them. */
+.actions {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  /* Above the code stats card, so notes (such as the Fill tool's) show. */
+  z-index: 14;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.action-row { display: flex; gap: 6px; }
+.icon-btn.active { background: #3a3a6e; border-color: #89ddff; color: #e8f6ff; }
+/* The sketch-mode banner, centred along the top of the animation pane. */
+.sketch-banner {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 6px;
+  background: rgba(20, 40, 56, 0.95);
+  border: 1px solid #89ddff;
+  border-radius: 999px;
+  box-shadow: 0 0 18px rgba(137, 221, 255, 0.25);
+  white-space: nowrap;
+}
+.sketch-badge {
+  padding: 4px 10px;
+  background: #89ddff;
+  color: #0a1a24;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+.sketch-hint { color: #b8d8e8; font-size: 12px; }
+.sketch-banner .icon-btn { border-radius: 999px; font-size: 12px; }
+.exit-sketch { background: #3a2a4a; border-color: #b48ad8; }
+.exit-sketch:hover { background: #4a3a5e; }
+.sketch-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 320px;
+  padding: 6px 10px;
+  background: rgba(60, 46, 14, 0.95);
+  border: 1px solid #c09a48;
+  border-radius: 6px;
+  color: #ffe9c0;
+  font-size: 12px;
+}
+
+/* While sketching, the pane glows along its edges and the canvas takes mouse
+   and touch input for drawing. */
+.canvas-area.sketching {
+  box-shadow: inset 0 0 0 3px #89ddff, inset 0 0 40px rgba(137, 221, 255, 0.18);
+}
+.canvas-area.sketching .canvas {
+  cursor: crosshair;
+  touch-action: none;
+  background: rgba(137, 221, 255, 0.03);
+  outline: 1px dashed rgba(137, 221, 255, 0.35);
+}
+
+/* Tabs for drawings waiting their turn, centred along the top of the pane. */
+.tabs {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  gap: 4px;
+  max-width: calc(100% - 360px);
+  overflow-x: auto;
+}
+.tab {
+  background: #1a1a3e;
+  color: #b8a888;
+  border: 1px solid #3a3a5e;
+  border-radius: 4px;
+  padding: 5px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tab:hover { background: #2a2a4a; color: #e8d8b0; }
+.tab.active {
+  background: #2a2a4a;
+  color: #e8d8b0;
+  border-color: #89ddff;
+  cursor: default;
+}
+
+/* Popup for broken code, in the bottom-right corner of the pane. The drawing
+   keeps animating (in red) behind it. */
+.error-toast {
+  position: absolute;
+  right: 12px;
+  bottom: 64px;
+  z-index: 10;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: min(420px, calc(100% - 24px));
+  max-height: 40%;
+  padding: 10px 12px;
+  background: rgba(60, 14, 24, 0.95);
+  border: 1px solid #c0485a;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+}
+.error-message {
+  flex: 1;
+  margin: 0;
+  overflow: auto;
+  color: #ffc9d0;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.error-close {
+  background: none;
+  border: none;
+  color: #ffc9d0;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.error-close:hover { color: #ffffff; }
+
+/* The sliders, in a bar along the bottom-left of the animation pane. */
+.controls {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding: 8px 12px;
+  background: rgba(26, 26, 46, 0.9);
+  border: 1px solid #3a3a5e;
+  border-radius: 6px;
+}
+.control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12px;
+}
+.control-name { color: #b8a888; }
+.control input[type="range"] { width: 140px; accent-color: #89ddff; }
+.control-value { color: #e8d8b0; min-width: 3.5em; }
+
+/* The drawing menu in the code pane's header. */
+.drawing-select {
+  flex: 1;
+  min-width: 0;
+  max-width: 260px;
+  margin-left: auto;
+  padding: 4px 8px;
+  background: #0d0d1a;
+  color: #e8d8b0;
+  border: 1px solid #4a4a8a;
+  border-radius: 4px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* In the editor, the lines changed by the latest stroke (or stroke undo). */
+.cm-line.cm-sketch-change {
+  background: rgba(137, 221, 255, 0.14);
+  box-shadow: inset 3px 0 0 #89ddff;
+}
+
+/* The sketching toolbar, down the left of the animation pane. */
+.sketch-tools {
+  position: absolute;
+  left: 12px;
+  top: 60px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 168px;
+  padding: 10px;
+  background: rgba(20, 30, 46, 0.94);
+  border: 1px solid #3a5a7e;
+  border-radius: 8px;
+}
+.tool-row { display: flex; gap: 4px; }
+.tool-btn {
+  flex: 1;
+  padding: 5px 4px;
+  background: #1f2a40;
+  color: #d4c5a0;
+  border: 1px solid #3a4a6e;
+  border-radius: 5px;
+  font-size: 11px;
+  cursor: pointer;
+}
+.tool-btn:hover { background: #2a3a58; }
+.tool-btn.active { background: #2f4d6e; border-color: #89ddff; color: #e8f6ff; }
+.tools-label {
+  color: #8a9aba;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.size-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.size-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: #141c2c;
+  border: 1px solid #2f3d58;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.size-btn.active { border-color: #89ddff; background: #1f3048; }
+.size-dot { display: block; border-radius: 50%; }
+.swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.swatch {
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 2px solid #1a2233;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.swatch.active { border-color: #ffffff; box-shadow: 0 0 0 2px #89ddff; }
+.custom-color {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #b8c8d8;
+  font-size: 11px;
+  cursor: pointer;
+}
+.custom-color input {
+  width: 28px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid #3a4a6e;
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+}
+
+/* The Sketch Challenge banner (the sketch banner's layout, in game colours). */
+.challenge-banner {
+  /* Above the study overlay, so Exit stays reachable. */
+  z-index: 30;
+  border-color: #ffd166;
+  box-shadow: 0 0 18px rgba(255, 209, 102, 0.25);
+  background: rgba(46, 36, 14, 0.95);
+}
+.challenge-badge { background: #ffd166; color: #2a1e00; }
+.challenge-banner .sketch-hint { color: #f0dca8; }
+.score-btn { background: #3a5a2a; border-color: #8fd46a; color: #e8ffd8; }
+.score-btn:hover { background: #4a6e36; }
+.score-value {
+  color: #ffd166;
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The emoji to memorize, over the whole animation pane (which can't be drawn
+   on meanwhile), with its countdown. */
+.study-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: rgba(10, 10, 20, 0.96);
+  /* A picture to look at, not text to select. */
+  cursor: default;
+  user-select: none;
+}
+.study-emoji {
+  /* Sized to the room left after the countdown and the button, so they
+     never overlap it. */
+  font-size: min(48cqw, calc(100cqh - 230px));
+  line-height: 1.15;
+  font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;
+}
+.study-countdown {
+  color: #ffd166;
+  font-size: 40px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* The emoji, small, beside the score. */
+.challenge-emoji {
+  font-size: 22px;
+  line-height: 1;
+  font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;
+}
+
+/* After scoring: the code stats card, top-right under the buttons. */
+.code-stats {
+  position: absolute;
+  right: 12px;
+  top: 56px;
+  z-index: 12;
+  width: 250px;
+  padding: 10px 12px;
+  background: rgba(20, 24, 40, 0.95);
+  border: 1px solid #ffd166;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.stats-title { color: #ffd166; font-weight: 600; font-size: 13px; }
+.code-stats .stats-title { display: block; margin-bottom: 6px; }
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px solid #2a2a4a;
+}
+.stat-label { color: #a8a8c8; }
+.stat-value { display: flex; gap: 4px; align-items: center; color: #e8e8f8; }
+.stat-value strong { color: #ffd166; font-size: 14px; }
+.stat-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid #00000066;
+}
+.stats-buttons { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+
+/* The code comparison panel, over the animation pane. */
+.compare-panel {
+  position: absolute;
+  inset: 56px 12px 12px 12px;
+  z-index: 25;
+  overflow: auto;
+  padding: 12px 16px;
+  background: rgba(10, 10, 22, 0.98);
+  border: 1px solid #ffd166;
+  border-radius: 8px;
+}
+.compare-head { display: flex; justify-content: space-between; align-items: center; }
+.compare-note { color: #a8a8c8; font-size: 12px; margin: 8px 0 10px; line-height: 1.5; }
+.compare-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.compare-title { color: #e8d8b0; font-size: 12px; font-weight: 600; margin: 4px 0; }
+.grid-code, .target-code {
+  margin: 0;
+  padding: 8px 10px;
+  background: #0d0d1a;
+  border: 1px solid #2a2a4a;
+  border-radius: 6px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #9aa0c0;
+  white-space: pre-wrap;
+}
+.target-code { max-height: 260px; overflow: auto; white-space: pre; color: #cfe3ff; }
+.cell-match { color: #7ee08a; font-weight: 600; }
+.cell-extra { color: #ffd166; font-weight: 600; }
+.cell-missing { color: #ff7a85; font-weight: 600; }
+
+/* The game's menu: choosing a difficulty. */
+.game-menu {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(5, 5, 12, 0.85);
+}
+.game-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: min(560px, 92%);
+  padding: 22px 24px;
+  background: #14142a;
+  border: 1px solid #ffd166;
+  border-radius: 12px;
+  box-shadow: 0 0 30px rgba(255, 209, 102, 0.2);
+}
+.game-title { color: #ffd166; font-size: 22px; font-weight: 700; }
+.game-intro { color: #c8c8e0; font-size: 13px; line-height: 1.5; text-align: center; margin: 0; }
+.level-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+.level-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 8px;
+  background: #1c1c38;
+  border: 2px solid #3a3a5e;
+  border-radius: 10px;
+  color: #e8e8f8;
+  cursor: pointer;
+}
+.level-choice:hover { background: #26264a; }
+.level-name { font-size: 16px; font-weight: 700; }
+.level-samples {
+  font-size: 20px;
+  letter-spacing: 2px;
+  font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;
+}
+.level-count { color: #a8a8c8; font-size: 11px; }
+.level-choice.level-easy { border-color: #5fbf6a; }
+.level-choice.level-medium { border-color: #e0a84a; }
+.level-choice.level-hard { border-color: #e0616c; }
+
+/* The difficulty, in the game's banner. */
+.level-badge {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.level-badge.level-easy { background: #2e5f33; color: #c8f5cd; }
+.level-badge.level-medium { background: #6b4e1a; color: #ffe2a8; }
+.level-badge.level-hard { background: #6b2229; color: #ffc9cf; }
+
+/* The scores after a round: shape, colour and total, each with a bar. */
+.score-chip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 56px;
+  padding: 2px 8px 4px;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 8px;
+}
+.chip-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: #d8c8a0; }
+.chip-number { font-size: 20px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; color: #fff; }
+.chip-bar { width: 48px; height: 4px; background: rgba(255, 255, 255, 0.15); border-radius: 2px; overflow: hidden; }
+.chip-fill { display: block; height: 100%; border-radius: 2px; }
+.chip-shape .chip-fill { background: #89ddff; }
+.chip-color .chip-fill { background: #ff8fb1; }
+.chip-total { background: rgba(255, 209, 102, 0.18); }
+.chip-total .chip-number { color: #ffd166; font-size: 24px; }
+.chip-total .chip-fill { background: #ffd166; }
+
+/* The game menu's mode choices. */
+.mode-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+.mode-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px;
+  background: #1c1c38;
+  border: 2px solid #3a3a5e;
+  border-radius: 8px;
+  color: #e8e8f8;
+  cursor: pointer;
+  text-align: center;
+}
+.mode-btn:hover { background: #26264a; }
+.mode-btn.active { border-color: #89ddff; background: #1f3048; }
+.mode-name { font-weight: 700; font-size: 13px; }
+.mode-desc { font-size: 11px; color: #a8a8c8; }
